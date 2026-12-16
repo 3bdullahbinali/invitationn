@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1E2E24">
+<title>دعوة عقد قران علي ومهرة · ظلال الحديقة</title>
+<meta name="description" content="تتشرف أم عبدالله وبناتها بدعوتكم لحضور حفل عقد قران علي ومهرة. وبحضوركم تكتمل فرحتنا.">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<script>document.documentElement.className = 'js locked';</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@200;300;400;500;700&display=swap" rel="stylesheet">
+
+<!-- ============================================================ base -->
+<style>
+:root{
+  --moss:#1E2E24;           /* the deep green of the garden's shade */
+  --on:#F5F8F2;             /* lettering on the garden, as in their film */
+  --on-2:#D3DED0;
+  --glass:rgba(255,255,255,.13);
+  --edge:rgba(255,255,255,.34);
+  --col:520px;
+  --font:"Tajawal","Dubai","Noto Kufi Arabic","Geeza Pro","Segoe UI",Tahoma,sans-serif;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scrollbar-gutter:stable}
+html.locked,html.locked body{overflow:hidden}
+.veil,.hero,.scene{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body{margin:0;background:#17231C;color:var(--on);font-family:var(--font);font-weight:400;font-size:17px;line-height:1.9}
+img{display:block;max-width:100%;height:auto}
+h1,h2,h3,p,fieldset{margin:0;padding:0}
+.lettering{display:block;height:auto}
+.display{font-weight:300;font-size:1.95rem;line-height:1.5}
+.ltr{direction:ltr;unicode-bidi:isolate;display:inline-block}
+:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:54px;padding:.2rem 2.2rem;border-radius:99px;background:var(--on);color:var(--moss);font:inherit;font-weight:500;font-size:1.05rem;text-decoration:none;border:0;cursor:pointer;box-shadow:0 10px 30px rgba(8,18,12,.35)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;transition-delay:0s!important}}
+</style>
+</head>
+<body>
+
+<!-- ============================================================ the garden behind everything: the arch, then the misty walk seen through an opening oval -->
+<style>
+.scene{position:fixed;z-index:0;top:0;left:0;right:0;margin:0 auto;width:100%;max-width:var(--col);height:100vh;height:100lvh;overflow:hidden;background:var(--moss);box-shadow:0 0 80px rgba(0,0,0,.35)}
+.plate{position:absolute;inset:0;transform:scale(var(--z,1));transform-origin:50% 44%}
+.plate img{width:100%;height:100%;object-fit:cover;transition:transform 7s cubic-bezier(.2,.6,.2,1)}
+.scene.in .garden img{transform:scale(1.07)}
+.tunnel{opacity:0;-webkit-mask-image:radial-gradient(ellipse calc(var(--q,0) * 125%) calc(var(--q,0) * 125%) at 50% 46%,#000 56%,transparent 100%);mask-image:radial-gradient(ellipse calc(var(--q,0) * 125%) calc(var(--q,0) * 125%) at 50% 46%,#000 56%,transparent 100%)}
+/* darker down the middle, where the words are; the flowers at the sides stay bright */
+.shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(16,28,20,.3),rgba(16,28,20,.58) 26%,rgba(16,28,20,.58) 74%,rgba(16,28,20,.3));opacity:.9}
+.js .shade{opacity:0}
+/* one tile is 2.667 times as wide as it is tall; the strip slides by exactly one tile, so the mist never jumps */
+.drift{position:absolute;left:0;--h:40vh;--t:calc(var(--h) * 2.6667);height:var(--h);width:calc(100% + var(--t));background:url(assets/mist.webp) repeat-x;background-size:var(--t) 100%;pointer-events:none}
+.drift.a{top:22%;opacity:.42;animation:drift 90s linear infinite}
+.drift.b{bottom:-6%;--h:34vh;opacity:.55;animation:drift 140s linear infinite reverse}
+@keyframes drift{from{transform:translateX(0)}to{transform:translateX(calc(var(--t) * -1))}}
+#petals{position:absolute;inset:0;width:100%;height:100%}
+</style>
+<div class="scene" id="scene" aria-hidden="true">
+  <div class="plate garden" id="garden"><img src="assets/garden.jpg" alt="" width="1080" height="1920"></div>
+  <div class="plate tunnel" id="tunnel"><img src="assets/tunnel.jpg" alt="" width="1080" height="1920"></div>
+  <div class="shade" id="shade"></div>
+  <div class="drift a"></div><div class="drift b"></div>
+  <canvas id="petals"></canvas>
+</div>
+
+<div class="page" id="page">
+<style>
+.page{position:relative;z-index:1;max-width:var(--col);margin:0 auto;overflow:hidden}
+</style>
+
+<!-- ============================================================ the opening: a fogged pane to wipe clear -->
+<style>
+.veil{display:none}
+.js .veil{display:block;position:fixed;z-index:50;top:0;left:0;right:0;margin:0 auto;width:100%;max-width:var(--col);height:100vh;height:100svh;overflow:hidden;touch-action:none;transition:opacity 1.4s ease}
+.veil.loading{background:#C9D5CB}
+.veil.gone{opacity:0;pointer-events:none}
+#fog{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+.wipe{position:absolute;left:50%;bottom:8%;transform:translateX(-50%);display:flex;align-items:center;gap:.7rem;padding:.8rem 1.4rem .8rem 1.2rem;border-radius:99px;border:1px solid rgba(255,255,255,.9);background:rgba(255,255,255,.5);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 12px 36px rgba(20,36,26,.22);color:var(--moss);font:inherit;font-size:1.02rem;font-weight:500;line-height:1.5;white-space:nowrap;cursor:pointer;transition:opacity .6s ease}
+.veil.touched .wipe{opacity:0;pointer-events:none}
+.hand{display:block;width:26px;height:26px;animation:sweep 2.2s ease-in-out infinite}
+.hand svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+@keyframes sweep{0%,100%{transform:translateX(7px) rotate(8deg)}50%{transform:translateX(-7px) rotate(-8deg)}}
+</style>
+<div class="veil loading" id="veil">
+  <canvas id="fog"></canvas>
+  <button class="wipe" id="wipe" type="button">
+    <span class="hand" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 11.5V5a1.6 1.6 0 0 1 3.2 0v5.5M12.2 10.2V8.7a1.5 1.5 0 0 1 3 0v2.2M15.2 10.9v-.7a1.5 1.5 0 0 1 3 0v4.6c0 3.5-2.4 6.2-5.9 6.2-2.6 0-4-1-5.4-3.2l-2.3-3.7a1.5 1.5 0 0 1 2.4-1.8L9 14.6"/></svg></span>
+    <span>امسح الضباب لتدخل الحديقة</span>
+  </button>
+</div>
+
+<!-- ============================================================ under the arch -->
+<style>
+.hero{position:relative;z-index:2;height:100vh;height:100svh;min-height:520px}
+.mark{position:absolute;top:45%;left:50%;transform:translate(-50%,-50%);width:max-content;max-width:86%;text-align:center}
+.mark::before{content:"";position:absolute;left:50%;top:50%;width:190%;height:230%;transform:translate(-50%,-50%);background:radial-gradient(closest-side,rgba(18,32,24,.5),rgba(18,32,24,0));pointer-events:none}
+.mark>*{position:relative}
+.mark .lettering{width:min(50vw,200px);margin:0 auto}
+.mark .date{margin-top:.9rem;font-weight:300;font-size:1.12rem;line-height:1.5;letter-spacing:.28em;padding-left:.28em}
+.cue{position:absolute;bottom:3.2%;left:0;right:0;text-align:center;font-size:.82rem;color:var(--on-2);line-height:1.4;text-shadow:0 1px 10px rgba(12,22,16,.6)}
+.cue::after{content:"";display:block;width:9px;height:9px;margin:.35rem auto 0;border-right:1.5px solid var(--on-2);border-bottom:1.5px solid var(--on-2);transform:rotate(45deg);animation:bob 2.4s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(45deg)}50%{transform:translateY(5px) rotate(45deg)}}
+.js .mark::before,.js .cue{opacity:0;transition:opacity 1.6s ease .2s}
+.js .mark .lettering{-webkit-clip-path:inset(0 0 0 100%);clip-path:inset(0 0 0 100%);transition:clip-path 1.9s cubic-bezier(.45,0,.2,1) .5s,-webkit-clip-path 1.9s cubic-bezier(.45,0,.2,1) .5s}
+.js .mark .date{opacity:0;transition:opacity 1.3s ease 2s}
+.js .cue{transition-delay:2.8s}
+.js .hero.arrived .mark::before,.js .hero.arrived .cue{opacity:1}
+.js .hero.arrived .mark .lettering{-webkit-clip-path:inset(0);clip-path:inset(0)}
+.js .hero.arrived .mark .date{opacity:1}
+</style>
+<header class="hero" id="hero">
+  <div class="mark" id="mark">
+    <img class="lettering" src="assets/mono-w.png" alt="شعار علي ومهرة" width="930" height="306">
+    <p class="date"><span class="ltr">18 . 12 . 2026</span></p>
+  </div>
+  <p class="cue">اسحب للأسفل</p>
+</header>
+
+<main>
+<!-- ============================================================ the invitation -->
+<style>
+.block{position:relative;z-index:2;text-align:center;padding:0 1.6rem;margin-top:8.5rem;text-shadow:0 1px 16px rgba(10,20,14,.55)}
+.invite{margin-top:3rem}
+.divider{width:46%;max-width:200px;margin:.9rem auto .9rem;opacity:.85}
+.verse{font-weight:300;font-size:1.3rem;line-height:2.1}
+.lead{color:var(--on-2)}
+.host{font-size:1.5rem;line-height:1.8}
+.occasion{font-weight:300;font-size:2.15rem;line-height:1.5;margin:.15rem 0 1.1rem}
+.names{width:80%;max-width:350px;margin:0 auto}
+.when{margin-top:1.7rem;font-weight:500;font-size:1.08rem;line-height:2}
+.close{margin-top:1.3rem;color:var(--on-2)}
+.js .invite [data-r]{opacity:0;filter:blur(9px);transition:opacity 1.15s ease,filter 1.15s ease;transition-delay:calc(var(--i,0) * .16s)}
+.js .invite.seen [data-r]{opacity:1;filter:none}
+</style>
+<section class="block invite" id="invite" aria-labelledby="names-h">
+  <p class="verse" data-r style="--i:1">في ليلةٍ من ليالي ديسمبر،<br>يُزهر فيها الشتاء فرحًا،<br>ويُكتب فيها للعمر حكايةٌ من الودّ،</p>
+  <img class="lettering divider" src="assets/div-w.png" alt="" width="694" height="110" data-r style="--i:2">
+  <p class="lead" data-r style="--i:3">تتشرف</p>
+  <p class="host" data-r style="--i:3">أم عبدالله وبناتها</p>
+  <p class="lead" data-r style="--i:4">بدعوتكم لحضور</p>
+  <p class="occasion" data-r style="--i:5">حفــل عقــد قــران</p>
+  <h1 id="names-h" data-r style="--i:6"><img class="lettering names" src="assets/names-w.png" alt="علي ومهرة" width="1330" height="198"></h1>
+  <p class="when" data-r style="--i:7">يوم الجمعة <span class="ltr">18</span> ديسمبر <span class="ltr">2026</span><br>الساعة <span class="ltr">8:00</span> مساءً، في بيت العروس</p>
+  <p class="close" data-r style="--i:8">وبحضوركم تكتمل فرحتنا</p>
+</section>
+
+<!-- ============================================================ the countdown: here the oval opens onto the misty walk -->
+<style>
+.count{margin-top:11rem}
+.clock{display:grid;grid-template-columns:repeat(4,1fr);gap:.55rem;width:100%;max-width:400px;margin:1.5rem auto 0;direction:ltr}
+.cell{background:var(--glass);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--edge);border-radius:16px;padding:.75rem 0 .5rem;box-shadow:0 10px 30px rgba(8,18,12,.25);text-shadow:none}
+.cell b{display:block;font-weight:300;font-size:2.05rem;line-height:1.25;font-variant-numeric:tabular-nums;direction:ltr}
+.cell span{display:block;font-size:.84rem;color:var(--on-2);line-height:1.5}
+</style>
+<section class="block count" id="count" aria-labelledby="count-h">
+  <h2 class="display" id="count-h">باقــي على فرحنــا</h2>
+  <div class="clock" id="clock" data-date="2026-12-18T20:00:00+04:00" role="timer" aria-label="الوقت المتبقي على الحفل">
+    <div class="cell"><b data-u="d">00</b><span>يوم</span></div>
+    <div class="cell"><b data-u="h">00</b><span>ساعة</span></div>
+    <div class="cell"><b data-u="m">00</b><span>دقيقة</span></div>
+    <div class="cell"><b data-u="s">00</b><span>ثانية</span></div>
+  </div>
+</section>
+
+<!-- ============================================================ where -->
+<style>
+.place .venue{font-size:1.2rem;font-weight:500;margin:.4rem 0 1.3rem}
+.place .btn{text-shadow:none}
+</style>
+<section class="block place" aria-labelledby="place-h">
+  <h2 class="display" id="place-h">موقــع المناسبــة</h2>
+  <p class="venue">بيت العروس</p>
+  <a class="btn" href="https://maps.app.goo.gl/reeopi2rcj6Xox4H8?g_st=ic" target="_blank" rel="noopener">افتح الموقع على الخريطة</a>
+</section>
+
+<!-- ============================================================ answer -->
+<style>
+.rsvp{padding:0 1.2rem}
+.rsvp .sub{color:var(--on-2)}
+.form{margin-top:1.9rem;text-align:right;text-shadow:none;background:rgba(20,34,26,.5);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid var(--edge);border-radius:22px;padding:1.7rem 1.25rem 1.5rem;box-shadow:0 18px 50px rgba(8,18,12,.35)}
+.field{margin-bottom:1.4rem;border:0;min-width:0}
+.field>label,.field>legend{display:block;font-weight:500;font-size:1.02rem;margin-bottom:.45rem;padding:0}
+.form input[type=text],.form textarea{display:block;width:100%;font:inherit;color:var(--moss);background:rgba(255,255,255,.94);border:1px solid rgba(255,255,255,.7);border-radius:12px;padding:.68rem .9rem;line-height:1.6}
+.form textarea{min-height:6.4rem;resize:vertical}
+.form ::placeholder{color:#6F7F73;opacity:1}
+.seg{display:grid;grid-template-columns:repeat(2,1fr);gap:.5rem}
+.seg label{position:relative;display:block}
+.seg input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.seg span{display:block;text-align:center;padding:.62rem 0;border:1px solid rgba(255,255,255,.55);border-radius:12px;background:rgba(255,255,255,.08);transition:background .2s ease,color .2s ease,border-color .2s ease}
+.seg input:checked+span{background:var(--on);border-color:var(--on);color:var(--moss);font-weight:500}
+.seg input:focus-visible+span{outline:2px solid #fff;outline-offset:3px}
+.stepper{display:flex;align-items:center;justify-content:center;gap:1.5rem;direction:ltr}
+.stepper button{width:48px;height:48px;border-radius:50%;border:1px solid rgba(255,255,255,.6);background:rgba(255,255,255,.1);font:inherit;font-size:1.5rem;line-height:1;color:var(--on);cursor:pointer}
+.stepper button:disabled{opacity:.4;cursor:default}
+.stepper output{min-width:2.2ch;text-align:center;font-size:1.7rem;font-weight:300;font-variant-numeric:tabular-nums}
+.hint{font-size:.84rem;color:var(--on-2);line-height:1.7;margin-top:.45rem}
+.err{font-size:.9rem;color:#FFD8D0;line-height:1.7;margin-top:.4rem}
+.err:empty{display:none}
+.send{width:100%}
+.send:disabled{opacity:.85;cursor:default}
+.form[aria-busy="true"] .send{cursor:wait}
+.after[data-state="success"]{font-weight:500;color:#F5FFF2}
+.after[data-state="error"]{color:#FFD8D0}
+.field[hidden]{display:none}
+.form input[type=text]:focus-visible,.form textarea:focus-visible{outline-color:var(--on)}
+@media(max-width:360px){.wipe{padding:.7rem .95rem;gap:.4rem;font-size:.96rem}}
+.after{margin-top:.9rem;text-align:center;font-size:.9rem;color:var(--on-2);line-height:1.8}
+.after:empty{display:none}
+</style>
+<section class="block rsvp" aria-labelledby="rsvp-h">
+  <h2 class="display" id="rsvp-h">تأكيــد الحضــور</h2>
+  <p class="sub">يسعدنا أن تكونوا معنا</p>
+  <!-- RSVP is sent directly by POST; the private collector confirms successful storage. -->
+  <form class="form" id="rsvp" method="post" novalidate>
+    <div class="field">
+      <label for="f-name">الاسم الكريم</label>
+      <input id="f-name" name="name" type="text" maxlength="120" autocomplete="name" placeholder="اسمك الكريم" aria-describedby="e-name">
+      <p class="err" id="e-name" role="alert"></p>
+    </div>
+    <fieldset class="field" aria-describedby="e-go">
+      <legend>هل ستحضر؟</legend>
+      <div class="seg">
+        <label><input type="radio" name="go" value="نعم"><span>نعم</span></label>
+        <label><input type="radio" name="go" value="لا"><span>لا</span></label>
+      </div>
+      <p class="err" id="e-go" role="alert"></p>
+    </fieldset>
+    <div class="field" id="plus-field">
+      <label id="plus-l">عدد المرافقين</label>
+      <div class="stepper" role="group" aria-labelledby="plus-l">
+        <button type="button" id="minus" aria-label="أقل">−</button>
+        <output id="plus" aria-live="polite">0</output>
+        <button type="button" id="more" aria-label="أكثر">+</button>
+      </div>
+      <p class="hint" style="text-align:center">لا تحسب نفسك. اتركه 0 إن كنت وحدك</p>
+    </div>
+    <div class="field">
+      <label for="f-note">كلمة للعروسين</label>
+      <textarea id="f-note" name="note" maxlength="2000" placeholder="اكتب كلمتك هنا" aria-describedby="e-note"></textarea>
+      <p class="err" id="e-note" role="alert"></p>
+    </div>
+    <button class="btn send" id="send" type="submit" disabled>إرسال التأكيد</button>
+    <p class="after" id="after" role="status" aria-live="polite" aria-atomic="true"></p>
+  </form>
+  <iframe id="rsvp-frame" name="invitation-rsvp-response" title="استقبال تأكيد الحضور" hidden aria-hidden="true" tabindex="-1" style="display:none"></iframe>
+  <form id="rsvp-post" method="post" action="https://script.google.com/macros/s/AKfycbzUBsYokh8N0QPvnmRNJbhLmfhj0ku1UM3Q5M9c61obqjR0sqzvMmCx784Zf4QtkFfO/exec" target="invitation-rsvp-response" hidden aria-hidden="true" style="display:none">
+    <input type="hidden" name="name" value="">
+    <input type="hidden" name="go" value="">
+    <input type="hidden" name="plus" value="">
+    <input type="hidden" name="note" value="">
+    <input type="hidden" name="requestId" value="">
+  </form>
+</section>
+</main>
+
+<style>
+.foot{position:relative;z-index:2;margin-top:7rem;padding:0 1.4rem 6rem;text-align:center;text-shadow:0 1px 14px rgba(10,20,14,.5)}
+.foot .lettering{width:30%;max-width:130px;margin:0 auto .9rem;opacity:.9}
+</style>
+<footer class="foot">
+  <img class="lettering" src="assets/mono-w.png" alt="" width="930" height="306" loading="lazy">
+  <p>علي ومهرة</p>
+</footer>
+</div>
+
+<!-- ============================================================ invitation sound -->
+<style>
+.sound-toggle{display:none}
+.js .sound-toggle{position:fixed;z-index:70;top:max(16px,env(safe-area-inset-top));right:max(16px,calc((100vw - var(--col)) / 2 + 16px));display:inline-flex;align-items:center;justify-content:center;gap:.45rem;min-height:44px;padding:.35rem .8rem;border-radius:99px;border:1px solid rgba(255,255,255,.75);background:rgba(245,248,242,.88);color:var(--moss);font:inherit;font-size:.875rem;font-weight:500;line-height:1.5;cursor:pointer;box-shadow:0 5px 22px rgba(8,18,12,.17);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);touch-action:manipulation}
+.sound-toggle svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.js .sound-toggle.compact{top:max(10px,env(safe-area-inset-top));right:max(8px,calc((100vw - var(--col)) / 2 + 8px));width:44px;padding:0}
+.sound-toggle.compact [data-sound-label]{display:none}
+.form input,.form textarea,.form button{scroll-margin-top:5rem}
+.sound-toggle .sound-off{display:none}
+.sound-toggle[data-state="muted"] .sound-waves,.sound-toggle[data-state="blocked"] .sound-waves,.sound-toggle[data-state="error"] .sound-waves{display:none}
+.sound-toggle[data-state="muted"] .sound-off,.sound-toggle[data-state="blocked"] .sound-off,.sound-toggle[data-state="error"] .sound-off{display:block}
+</style>
+<button class="sound-toggle" id="sound-toggle" type="button" aria-label="كتم الصوت" aria-pressed="false" data-state="ready">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><g class="sound-waves"><path d="M16 8a6 6 0 0 1 0 8M19 5a10 10 0 0 1 0 14"/></g><path class="sound-off" d="m17 9 5 6m0-6-5 6"/></svg>
+  <span data-sound-label>الصوت</span>
+</button>
+<script id="invitation-audio-data" type="application/json">{"wipeUrl":"assets/wipe.mp3","songUrl":"assets/song.mp3"}</script>
+<script src="assets/sound.js"></script>
+
+<!-- ============================================================ behaviour -->
+<script>
+(function(){
+  var root = document.documentElement, $ = function(s){ return document.querySelector(s); };
+  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var scene = $('#scene'), garden = $('#garden'), tunnel = $('#tunnel'), shade = $('#shade'), hero = $('#hero'), count = $('#count'), page = $('#page');
+  function clamp(v, a, b){ return v < a ? a : v > b ? b : v; }
+  function ease(x){ return x * x * (3 - 2 * x); }
+
+  /* Audio is prepared silently; only a guest's touch or click can enable it. */
+  var soundOptions = JSON.parse($('#invitation-audio-data').textContent);
+  soundOptions.button = $('#sound-toggle');
+  var sound = window.createInvitationSound ? window.createInvitationSound(soundOptions) : {unlock:function(){},move:function(){},stopWipe:function(){},reveal:function(){}};
+
+
+  /* ---------- petals from the wisteria, and specks of light in the mist ---------- */
+  var cv = $('#petals'), ctx = cv.getContext ? cv.getContext('2d') : null, PW = 0, PH = 0, dpr = 1, petals = [], motes = [], sprites = [], dot = null, last = 0, alive = false;
+  function petalSprite(sx, tint){
+    var c = document.createElement('canvas'), s = 96; c.width = c.height = s;
+    var g = c.getContext('2d'); g.translate(s / 2, s / 2 - 2); g.scale(sx * s / 128, s / 128); g.translate(-50, -52);
+    g.shadowColor = 'rgba(10,22,14,.3)'; g.shadowBlur = 7; g.shadowOffsetY = 3;
+    var p = new Path2D('M50 96 C20 80 4 46 22 20 C32 6 44 8 50 18 C56 8 68 6 78 20 C96 46 80 80 50 96 Z');
+    var gr = g.createRadialGradient(40, 36, 4, 50, 54, 64); gr.addColorStop(0, '#ffffff'); gr.addColorStop(.55, tint ? '#f7ece8' : '#f4f7f2'); gr.addColorStop(1, tint ? '#e3c9c0' : '#cfdacd');
+    g.fillStyle = gr; g.fill(p); g.shadowColor = 'transparent';
+    g.beginPath(); g.moveTo(50, 90); g.quadraticCurveTo(46, 60, 50, 26); g.strokeStyle = 'rgba(90,110,96,.2)'; g.lineWidth = 1.1; g.stroke();
+    return c;
+  }
+  function dotSprite(){
+    var c = document.createElement('canvas'); c.width = c.height = 32; var g = c.getContext('2d'), gr = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.35, 'rgba(255,255,255,.5)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 32, 32); return c;
+  }
+  function drop(p, anywhere){
+    var z = Math.pow(Math.random(), 1.5);
+    p.s = 12 + z * 20; p.x = Math.random() * (PW + 80) - 20; p.y = anywhere ? Math.random() * PH : -24 - Math.random() * PH * .25;
+    p.vy = 14 + z * 26 + Math.random() * 8; p.vx = -4 - z * 7 + Math.random() * 4;
+    p.sa = 8 + Math.random() * 15; p.sf = .5 + Math.random() * .8; p.sp = Math.random() * 6.28;
+    p.r = Math.random() * 6.28; p.vr = (Math.random() - .5) * .9; p.fl = Math.random() * 6.28; p.vf = .5 + Math.random() * 1.1;
+    p.a = .45 + z * .45; p.k = (Math.random() * sprites.length) | 0;
+  }
+  function sizePetals(){
+    var r = cv.getBoundingClientRect(); PW = r.width; PH = r.height; dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cv.width = Math.round(PW * dpr); cv.height = Math.round(PH * dpr);
+  }
+  function drawPetals(now){
+    var dt = Math.min((now - last) / 1000, .05), t = now / 1000, i, p; last = now;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, PW, PH);
+    for(i = 0; i < motes.length; i++){
+      p = motes[i]; p.y -= p.v * dt; p.x += Math.sin(t * .4 + p.ph) * 4 * dt; if(p.y < -10){ p.y = PH + 10; p.x = Math.random() * PW; }
+      ctx.globalAlpha = p.a * (.3 + .7 * (.5 + .5 * Math.sin(t * p.w + p.ph))); ctx.drawImage(dot, p.x - p.r, p.y - p.r, p.r * 2, p.r * 2);
+    }
+    for(i = 0; i < petals.length; i++){
+      p = petals[i];
+      p.y += p.vy * dt; p.x += (p.vx + Math.sin(t * p.sf + p.sp) * p.sa) * dt; p.r += p.vr * dt; p.fl += p.vf * dt;
+      if(p.y > PH + 30 || p.x < -50) drop(p, false);
+      var c = Math.cos(p.r), s = Math.sin(p.r), fx = Math.cos(p.fl); if(fx > -.14 && fx < .14) fx = fx < 0 ? -.14 : .14;
+      ctx.setTransform(dpr * c * fx, dpr * s * fx, -dpr * s, dpr * c, dpr * p.x, dpr * p.y);
+      ctx.globalAlpha = p.a; ctx.drawImage(sprites[p.k], -p.s / 2, -p.s / 2, p.s, p.s);
+    }
+  }
+  function loop(now){ if(!alive) return; drawPetals(now); requestAnimationFrame(loop); }
+  function startPetals(){
+    if(!ctx || !window.Path2D) return;
+    try{ sprites = [petalSprite(1, 0), petalSprite(.78, 0), petalSprite(.62, 1), petalSprite(.9, 0), petalSprite(.8, 1)]; dot = dotSprite(); }catch(e){ return; }
+    sizePetals();
+    var n = PW < 420 ? 15 : 20, i;
+    for(i = 0; i < n; i++){ var p = {}; drop(p, true); petals.push(p); }
+    for(i = 0; i < 16; i++) motes.push({x: Math.random() * PW, y: Math.random() * PH, r: 1.4 + Math.random() * 2.4, v: 3 + Math.random() * 6, a: .55 + Math.random() * .45, w: .6 + Math.random() * 1.2, ph: Math.random() * 6.28});
+    last = performance.now();
+    if(reduce){ drawPetals(last); return; }
+    alive = true; requestAnimationFrame(loop);
+    document.addEventListener('visibilitychange', function(){ var on = !document.hidden; if(on && !alive){ alive = true; last = performance.now(); requestAnimationFrame(loop); } else if(!on){ alive = false; } });
+  }
+
+  /* ---------- the walk: the arch draws nearer, the shade deepens for the words, and at the countdown the oval opens onto the misty path ---------- */
+  var ticking = false;
+  function onScroll(){
+    var vh = window.innerHeight || 1, y = window.scrollY, r = count.getBoundingClientRect();
+    soundOptions.button.classList.toggle('compact', y > vh * .35);
+    var q = ease(clamp((vh * 1.02 - r.top) / (vh * .8), 0, 1));
+    garden.style.setProperty('--z', 1 + .16 * clamp(y / vh, 0, 1.6));
+    shade.style.opacity = clamp((y - vh * .18) / (vh * .5), 0, 1) * (1 - .12 * q);
+    tunnel.style.opacity = q > .002 ? 1 : 0;
+    tunnel.style.setProperty('--q', q);
+    var rest = Math.max(1, page.offsetHeight - vh - (y + r.top));
+    tunnel.style.setProperty('--z', 1.16 - .16 * q + .14 * clamp(-r.top / rest, 0, 1));
+    ticking = false;
+  }
+  window.addEventListener('scroll', function(){ if(!ticking){ ticking = true; requestAnimationFrame(onScroll); } }, {passive: true});
+  window.addEventListener('resize', function(){ sizePetals(); sizeFog(); onScroll(); });
+
+  /* ---------- the fogged pane ---------- */
+  var veil = $('#veil'), fog = $('#fog'), fctx = fog.getContext ? fog.getContext('2d') : null, wipeBtn = $('#wipe');
+  var fimg = new Image(), FW = 0, FH = 0, fdpr = 1, brush = null, wiping = false, lx = 0, ly = 0, cells = {}, ncell = 0, travelled = 0, done = false;
+  var trail = [], pointer = null;
+  try{ history.scrollRestoration = 'manual'; }catch(e){}
+  window.scrollTo(0, 0);
+  function paintFog(){
+    if(!fctx || !fimg.complete || !fimg.naturalWidth || done) return;
+    fctx.setTransform(fdpr, 0, 0, fdpr, 0, 0); fctx.globalCompositeOperation = 'source-over'; fctx.clearRect(0, 0, FW, FH);
+    var s = Math.max(FW / fimg.naturalWidth, FH / fimg.naturalHeight), w = fimg.naturalWidth * s, h = fimg.naturalHeight * s;
+    fctx.drawImage(fimg, (FW - w) / 2, (FH - h) / 2, w, h);                      /* laid exactly over the garden it hides */
+    veil.classList.remove('loading'); cells = {}; ncell = 0;
+    trail.forEach(function(point){ dab(point[0] * FW, point[1] * FH, true); });
+  }
+  function sizeFog(){
+    if(!fctx || done) return;
+    var r = fog.getBoundingClientRect(), ratio = Math.min(window.devicePixelRatio || 1, 1.5);
+    if(!r.width || !r.height || (r.width === FW && r.height === FH && fdpr === ratio && !veil.classList.contains('loading'))) return;
+    if(FW && FH){ lx *= r.width / FW; ly *= r.height / FH; travelled *= r.width / FW; }
+    FW = r.width; FH = r.height; fdpr = ratio;
+    fog.width = Math.round(FW * fdpr); fog.height = Math.round(FH * fdpr); paintFog();
+  }
+  function makeBrush(){
+    var c = document.createElement('canvas'); c.width = c.height = 128; var g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 6, 64, 64, 64);
+    gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(.5, 'rgba(0,0,0,.9)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return c;
+  }
+  function dab(x, y, replay){
+    if(!FW || !FH) return;
+    if(!replay && trail.length < 1500) trail.push([x / FW, y / FH]);
+    var r = Math.max(48, FW * .135);
+    fctx.setTransform(fdpr, 0, 0, fdpr, 0, 0); fctx.globalCompositeOperation = 'destination-out'; fctx.drawImage(brush, x - r, y - r, r * 2, r * 2);
+    var k = Math.floor(x / FW * 9) + '_' + Math.floor(y / FH * 15); if(!cells[k]){ cells[k] = 1; ncell++; }
+  }
+  function stroke(x0, y0, x1, y1){
+    var d = Math.sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0)), n = Math.max(1, Math.ceil(d / 10));
+    if(d > .8 && !done) sound.move();
+    for(var i = 1; i <= n; i++) dab(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n);
+    travelled += d;
+    if(!done && (ncell >= 20 || travelled > FW * 2.3)) finish();
+  }
+  function arrive(){
+    root.classList.remove('locked'); hero.classList.add('arrived'); scene.classList.add('in'); onScroll();
+  }
+  function finish(){
+    if(done) return; done = true; wiping = false; trail.length = 0;
+    sound.stopWipe();
+    var revealed = false;
+    function revealSound(){
+      if(revealed) return; revealed = true;
+      veil.removeEventListener('transitionend', onFade);
+      main.removeAttribute('inert');
+      sound.reveal();
+    }
+    function onFade(e){ if(e.target === veil && e.propertyName === 'opacity') revealSound(); }
+    veil.addEventListener('transitionend', onFade);
+    veil.classList.add('gone', 'touched');
+    setTimeout(arrive, reduce ? 0 : 500);
+    setTimeout(function(){ veil.style.display = 'none'; revealSound(); }, reduce ? 80 : 1600);
+  }
+  function autoWipe(){                                   /* for a tap or the keyboard: the pane is wiped for you */
+    if(done || wipeBtn.disabled) return; wipeBtn.disabled = true; sound.unlock(); veil.classList.add('touched');
+    if(reduce || !fctx || !brush){ finish(); return; }
+    var t0 = performance.now(), px = FW * .12, py = FH * .16;
+    (function step(now){
+      if(done) return;
+      var t = clamp((now - t0) / 1100, 0, 1), x = FW * (.12 + .76 * (.5 - .5 * Math.cos(t * Math.PI * 5))), y = FH * (.16 + .68 * t);
+      stroke(px, py, x, y); px = x; py = y;
+      if(t < 1) requestAnimationFrame(step); else finish();
+    })(t0);
+  }
+  if(veil){
+    var main = $('main');
+    main.setAttribute('inert','');
+    ['pointerdown','pointerup','touchstart','touchend','click','keydown'].forEach(function(name){
+      veil.addEventListener(name, function(e){
+        if(name !== 'keydown' || e.key === 'Enter' || e.key === ' ') sound.unlock();
+      }, {passive:true,capture:true});
+    });
+    if(fctx){
+      brush = makeBrush();
+      fimg.onload = function(){ sizeFog(); }; fimg.onerror = function(){ veil.classList.remove('loading'); };
+      fimg.src = 'assets/fog.jpg';
+      sizeFog();
+      fog.addEventListener('pointerdown', function(e){
+        if(done || wipeBtn.disabled || pointer !== null || e.button !== 0) return;
+        e.preventDefault();
+        pointer = e.pointerId; wiping = true; veil.classList.add('touched');
+        var r = fog.getBoundingClientRect(); lx = e.clientX - r.left; ly = e.clientY - r.top; dab(lx, ly);
+        try{ fog.setPointerCapture(e.pointerId); }catch(_){}
+      });
+      fog.addEventListener('pointermove', function(e){
+        if(!wiping || done || pointer !== e.pointerId) return;
+        var r = fog.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; stroke(lx, ly, x, y); lx = x; ly = y;
+      });
+      ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function(n){
+        fog.addEventListener(n, function(e){
+          if(pointer !== e.pointerId) return;
+          pointer = null; wiping = false; sound.stopWipe();
+          if(!done && !wipeBtn.disabled) veil.classList.remove('touched');
+        });
+      });
+    }
+    wipeBtn.addEventListener('click', autoWipe);
+  }else{ arrive(); }
+  startPetals(); onScroll();
+
+  /* ---------- the invitation reads itself in as it comes into view ---------- */
+  var inv = $('#invite');
+  if('IntersectionObserver' in window){
+    var io = new IntersectionObserver(function(en){ en.forEach(function(x){ if(x.isIntersecting){ inv.classList.add('seen'); io.disconnect(); } }); }, {threshold: 0.12});
+    io.observe(inv);
+  }else{ inv.classList.add('seen'); }
+
+  /* ---------- countdown ---------- */
+  var clock = $('#clock'), target = new Date(clock.getAttribute('data-date')).getTime(), cellsC = {};
+  [].forEach.call(clock.querySelectorAll('[data-u]'), function(b){ cellsC[b.getAttribute('data-u')] = b; });
+  function two(n){ return (n < 10 ? '0' : '') + n; }
+  function tick(){
+    var s = Math.max(0, Math.floor((target - Date.now()) / 1000));
+    var v = {d: Math.floor(s / 86400), h: Math.floor(s % 86400 / 3600), m: Math.floor(s % 3600 / 60), s: s % 60};
+    for(var k in v){ var txt = two(v[k]); if(cellsC[k].textContent !== txt) cellsC[k].textContent = txt; }
+    if(s === 0){ $('#count-h').textContent = 'حــان الموعــد'; clearInterval(timer); }
+  }
+  var timer = setInterval(tick, 1000); if(!isNaN(target)) tick();
+
+  /* ---------- RSVP: native POST; saved only after the matching server acknowledgement ---------- */
+  var form = $('#rsvp'), send = $('#send'), nameEl = $('#f-name'), noteEl = $('#f-note'), plusEl = $('#plus'), plusField = $('#plus-field');
+  var minus = $('#minus'), more = $('#more'), eName = $('#e-name'), eGo = $('#e-go'), eNote = $('#e-note'), after = $('#after'), plus = 0;
+  var postForm = $('#rsvp-post'), pending = null, lastAttempt = null;
+  var formControls = [].slice.call(form.querySelectorAll('input, textarea, button'));
+  postForm.method = 'post';
+  postForm.enctype = 'application/x-www-form-urlencoded';
+  postForm.target = 'invitation-rsvp-response';
+
+  function going(){ var r = form.querySelector('input[name=go]:checked'); return r ? r.value : ''; }
+  function payload(){
+    var go = going();
+    return {name: nameEl.value.trim(), go: go, plus: go === 'لا' ? 0 : plus, note: noteEl.value.trim()};
+  }
+  function signature(p){ return JSON.stringify([p.name, p.go, p.plus, p.note]); }
+  function showStatus(message, state){ after.textContent = message; after.setAttribute('data-state', state || ''); }
+  function updateControls(){
+    plusEl.textContent = plus;
+    plusField.hidden = going() === 'لا';
+    minus.disabled = !!pending || plus <= 0;
+    more.disabled = !!pending || plus >= 10;
+  }
+  var confirmation = null;
+  function setBusy(busy){
+    form.setAttribute('aria-busy', busy ? 'true' : 'false');
+    formControls.forEach(function(control){ control.disabled = busy; });
+    send.textContent = busy ? 'جارٍ حفظ التأكيد…' : 'إرسال التأكيد';
+    updateControls();
+  }
+  function edited(){
+    if(pending) return;
+    if(nameEl.value.trim() && nameEl.value.trim().length <= 120) eName.textContent = '';
+    if(going() === 'نعم' || going() === 'لا') eGo.textContent = '';
+    if(noteEl.value.trim().length <= 2000) eNote.textContent = '';
+    if(confirmation && signature(payload()) === confirmation.key){
+      send.textContent = 'تم حفظ ردّك';
+      send.disabled = true;
+      showStatus(confirmation.message, 'success');
+    }else{
+      send.textContent = 'إرسال التأكيد';
+      send.disabled = false;
+      showStatus('', '');
+    }
+    updateControls();
+  }
+  function validate(p){
+    eName.textContent = !p.name ? 'اكتب اسمك الكريم أولاً' : (p.name.length > 120 ? 'الاسم يجب ألا يزيد على 120 حرفًا' : '');
+    eGo.textContent = p.go !== 'نعم' && p.go !== 'لا' ? 'اختر نعم أو لا' : '';
+    eNote.textContent = p.note.length > 2000 ? 'الكلمة يجب ألا تزيد على 2000 حرف' : '';
+    if(eName.textContent){ nameEl.focus(); return false; }
+    if(eGo.textContent){ form.querySelector('input[name=go]').focus(); return false; }
+    if(eNote.textContent){ noteEl.focus(); return false; }
+    if(!Number.isInteger(p.plus) || p.plus < 0 || p.plus > 10){ showStatus('اختر عدد المرافقين من 0 إلى 10.', 'error'); return false; }
+    return true;
+  }
+  function newRequestId(){
+    var crypto = window.crypto;
+    if(crypto && typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+    if(!crypto || typeof crypto.getRandomValues !== 'function') throw new Error('Secure randomness unavailable');
+    var bytes = new Uint8Array(16), id = '';
+    crypto.getRandomValues(bytes);
+    for(var i = 0; i < bytes.length; i++) id += ('0' + bytes[i].toString(16)).slice(-2);
+    return id;
+  }
+  function trustedReplyOrigin(origin){
+    if(origin === 'https://script.google.com' || origin === 'https://script.googleusercontent.com') return true;
+    var url;
+    try{ url = new URL(origin); }catch(e){ return false; }
+    if(url.protocol !== 'https:' || url.port || url.username || url.password || url.pathname !== '/' || url.search || url.hash || url.origin !== origin) return false;
+    return /^[a-z0-9-]+-script\.googleusercontent\.com$/.test(url.hostname) || /^[a-z0-9-]+(?:\.[a-z0-9-]+)*\.script\.googleusercontent\.com$/.test(url.hostname);
+  }
+  function endAttempt(attempt, message, state){
+    if(pending !== attempt) return;
+    window.clearTimeout(attempt.timer);
+    pending = null;
+    setBusy(false);
+    if(state === 'success'){
+      confirmation = {key: attempt.key, message: message};
+      send.disabled = true;
+      send.textContent = 'تم حفظ ردّك';
+    }
+    showStatus(message, state);
+  }
+  function sendRequest(){
+    if(pending) return;
+    var p = payload();
+    if(!validate(p)) return;
+    if(window.location.origin !== 'https://3bdullahbinali.github.io' || window.top !== window.self){
+      showStatus('افتح رابط الدعوة في المتصفح لإرسال ردّك.', 'error');
+      return;
+    }
+    var key = signature(p);
+    if(confirmation && confirmation.key === key) return;
+    try{
+      if(!lastAttempt || lastAttempt.signature !== key) lastAttempt = {signature: key, requestId: newRequestId()};
+    }catch(e){ showStatus('تعذر تجهيز الإرسال. أعد تحميل الصفحة وحاول مرة أخرى.', 'error'); return; }
+    var attempt = {key: key, requestId: lastAttempt.requestId, timer: null};
+    pending = attempt;
+    ['name', 'go', 'plus', 'note'].forEach(function(field){ postForm.elements.namedItem(field).value = String(p[field]); });
+    postForm.elements.namedItem('requestId').value = attempt.requestId;
+    setBusy(true);
+    showStatus('جارٍ إرسال تأكيدك…', 'pending');
+    attempt.timer = window.setTimeout(function(){
+      endAttempt(attempt, 'لم نتأكد من حفظ ردك بعد. اضغط «إرسال التأكيد» للمحاولة مجددًا.', 'error');
+    }, 45000);
+    try{
+      /* Native POST occurs synchronously in the user's submit event; no personal data enters a URL. */
+      HTMLFormElement.prototype.submit.call(postForm);
+    }catch(e){ endAttempt(attempt, 'تعذر إرسال التأكيد. حاول مرة أخرى.', 'error'); }
+  }
+  window.addEventListener('message', function(event){
+    if(!pending || !trustedReplyOrigin(event.origin)) return;
+    var data = event.data;
+    if(!data || typeof data !== 'object' || Array.isArray(data) || data.type !== 'invitation-rsvp-result' || data.requestId !== pending.requestId || typeof data.ok !== 'boolean') return;
+    /* HtmlService replies from its nested sandbox, so event.source is not the outer iframe. */
+    var message = typeof data.message === 'string' ? data.message.trim().slice(0, 500) : '';
+    endAttempt(pending, message || (data.ok ? 'تم حفظ تأكيدك، وشكرًا لمشاركتنا فرحتنا 🤍' : 'لم يتم تأكيد الحفظ. حاول مرة أخرى.'), data.ok ? 'success' : 'error');
+  });
+  minus.addEventListener('click', function(){ if(!pending && plus > 0){ plus--; edited(); } });
+  more.addEventListener('click', function(){ if(!pending && plus < 10){ plus++; edited(); } });
+  form.addEventListener('input', edited);
+  form.addEventListener('submit', function(event){ event.preventDefault(); sendRequest(); });
+  setBusy(false);
+})();
+</script>
+</body>
+</html>
