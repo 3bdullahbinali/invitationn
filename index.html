@@ -75,6 +75,12 @@ h1,h2,h3,p,fieldset{margin:0;padding:0}
 <style>
 .veil{display:none}
 .js .veil{display:block;position:fixed;z-index:50;top:0;left:0;right:0;margin:0 auto;width:100%;max-width:var(--col);height:100vh;height:100svh;overflow:hidden;touch-action:none;transition:opacity 1.4s ease}
+.first-touch{display:none}
+.veil.prime .first-touch{position:absolute;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:.7rem;inset:0;width:100%;height:100%;margin:0;border:0;background:transparent;font:inherit;color:var(--moss);cursor:pointer;padding:0 1rem max(7.5svh,32px);touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.veil.prime #wipe{display:none}
+.first-touch b{display:flex;align-items:center;justify-content:center;gap:.6rem;min-height:56px;font-size:1.06rem;font-weight:500;line-height:1.4;border:1px solid rgba(255,255,255,.9);padding:.8rem 1.6rem;border-radius:60px;box-shadow:0 12px 36px rgba(20,36,26,.22);background:rgba(248,252,246,.82);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.first-touch svg{height:23px;width:23px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.first-touch small{font-size:1rem;font-weight:500;line-height:1.6;text-shadow:0 1px 9px rgba(255,255,255,.98)}
 .veil.loading{background:#C9D5CB}
 .veil.gone{opacity:0;pointer-events:none}
 #fog{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
@@ -86,6 +92,10 @@ h1,h2,h3,p,fieldset{margin:0;padding:0}
 </style>
 <div class="veil loading" id="veil">
   <canvas id="fog"></canvas>
+  <button type="button" class="first-touch" id="enable-wipe">
+    <b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4m4-8v12m5-15v18m5-15v12m4-8v4"/></svg>اضغط لتفعيل الصوت</b>
+    <small>ثم امسح الضباب بإصبعك</small>
+  </button>
   <button class="wipe" id="wipe" type="button">
     <span class="hand" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 11.5V5a1.6 1.6 0 0 1 3.2 0v5.5M12.2 10.2V8.7a1.5 1.5 0 0 1 3 0v2.2M15.2 10.9v-.7a1.5 1.5 0 0 1 3 0v4.6c0 3.5-2.4 6.2-5.9 6.2-2.6 0-4-1-5.4-3.2l-2.3-3.7a1.5 1.5 0 0 1 2.4-1.8L9 14.6"/></svg></span>
     <span>امسح الضباب لتدخل الحديقة</span>
@@ -276,16 +286,19 @@ h1,h2,h3,p,fieldset{margin:0;padding:0}
 .js .sound-toggle.compact[data-state="blocked"]{width:auto;padding:.35rem .8rem}
 .sound-toggle{-webkit-user-select:none;user-select:none}
 .form input,.form textarea,.form button{scroll-margin-top:5rem}
-.sound-toggle .sound-off{display:none}
+.sound-toggle .sound-off,.sound-toggle .sound-retry{display:none}
+.sound-toggle[data-state="blocked"] .sound-retry{display:block}
+.sound-toggle[data-state="choose"] .sound-off{display:block}
+.sound-toggle[data-state="choose"] .sound-waves{display:none}
 .sound-toggle[data-state="muted"] .sound-waves,.sound-toggle[data-state="blocked"] .sound-waves,.sound-toggle[data-state="error"] .sound-waves{display:none}
-.sound-toggle[data-state="muted"] .sound-off,.sound-toggle[data-state="blocked"] .sound-off,.sound-toggle[data-state="error"] .sound-off{display:block}
+.sound-toggle[data-state="muted"] .sound-off,.sound-toggle[data-state="error"] .sound-off{display:block}
 </style>
 <button class="sound-toggle" id="sound-toggle" type="button" aria-label="كتم الصوت" aria-pressed="true" data-state="ready">
-  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><g class="sound-waves"><path d="M16 8a6 6 0 0 1 0 8M19 5a10 10 0 0 1 0 14"/></g><path class="sound-off" d="m17 9 5 6m0-6-5 6"/></svg>
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><g class="sound-waves"><path d="M16 8a6 6 0 0 1 0 8M19 5a10 10 0 0 1 0 14"/></g><path class="sound-off" d="m17 9 5 6m0-6-5 6"/><path class="sound-retry" d="M17 8l5 4-5 4z"/></svg>
   <span data-sound-label>الصوت مفعّل</span>
 </button>
 <audio id="garden-music" preload="auto" loop playsinline webkit-playsinline src="assets/garden-music.mp3"></audio>
-<script src="assets/sound.js?v=garden-2"></script>
+<script src="assets/garden-swipe.js"></script>
 
 <!-- ============================================================ behaviour -->
 <script>
@@ -297,11 +310,11 @@ h1,h2,h3,p,fieldset{margin:0;padding:0}
   function ease(x){ return x * x * (3 - 2 * x); }
 
   // Sound errors must never stop drawing or leave the invitation locked.
-  var soundOptions = {button: $('#sound-toggle'), music: $('#garden-music'), wipeUrl:'assets/wipe.mp3'};
+  var soundOptions = {button: $('#sound-toggle'), music: $('#garden-music'), wipeUrl:'assets/soft-wipe.mp3'};
   var audioController = null;
   try { audioController = window.createInvitationSound(soundOptions); } catch (_) {}
   var sound = {};
-  ['unlock', 'move', 'stopWipe', 'arm', 'prepare', 'reveal'].forEach(function(method){
+  ['unlock', 'move', 'lift', 'stopWipe', 'arm', 'prepare', 'reveal'].forEach(function(method){
     sound[method] = function(){
       try { if(audioController) audioController[method](); } catch (_) {}
     };
@@ -409,7 +422,9 @@ h1,h2,h3,p,fieldset{margin:0;padding:0}
   /* ---------- the fogged pane ---------- */
   var veil = $('#veil'), fog = $('#fog'), fctx = fog.getContext ? fog.getContext('2d') : null, wipeBtn = $('#wipe');
   var fimg = new Image(), FW = 0, FH = 0, fdpr = 1, brush = null, wiping = false, lx = 0, ly = 0, cells = {}, ncell = 0, travelled = 0, done = false;
-  var trail = [], pointer = null;
+  var trail = [], pointer = null, enough = false, restToReveal = 0, tutorial = 0;
+  var appleTouch = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   try{ history.scrollRestoration = 'manual'; }catch(e){}
   window.scrollTo(0, 0);
   function paintFog(){
@@ -443,14 +458,20 @@ h1,h2,h3,p,fieldset{margin:0;padding:0}
     var d = Math.sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0)), n = Math.max(1, Math.ceil(d / 10));
     for(var i = 1; i <= n; i++) dab(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n);
     travelled += d;
-    if(!done && (ncell >= 20 || travelled > FW * 2.3)) finish();
-    else if(!done && d > .8) sound.move();
+    if(done || d === 0) return;
+    sound.move();
+    if(!wipeBtn.disabled && (ncell >= 20 || travelled > FW * 2.3)){
+      enough = true;
+      clearTimeout(restToReveal);
+      restToReveal = setTimeout(finish, 320);
+    }
   }
   function arrive(){
     root.classList.remove('locked'); hero.classList.add('arrived'); scene.classList.add('in'); onScroll();
   }
   function finish(){
     if(done) return; done = true; wiping = false; trail.length = 0;
+    clearTimeout(restToReveal); cancelAnimationFrame(tutorial);
     var revealed = false;
     function revealSound(){
       if(revealed) return; revealed = true;
@@ -466,7 +487,7 @@ h1,h2,h3,p,fieldset{margin:0;padding:0}
     sound.prepare();
   }
   function autoWipe(){                                   /* for a tap or the keyboard: the pane is wiped for you */
-    if(done || wipeBtn.disabled) return; wipeBtn.disabled = true; sound.unlock(); sound.arm(); veil.classList.add('touched');
+    if(done || wipeBtn.disabled) return; cancelAnimationFrame(tutorial); wipeBtn.disabled = true; sound.unlock(); sound.arm(); veil.classList.add('touched');
     if(reduce || !fctx || !brush){ finish(); return; }
     var t0 = performance.now(), px = FW * .12, py = FH * .16;
     (function step(now){
@@ -479,7 +500,39 @@ h1,h2,h3,p,fieldset{margin:0;padding:0}
   if(veil){
     var main = $('main');
     main.setAttribute('inert','');
-    fog.addEventListener('touchstart', function(){ if(!done) sound.unlock(); }, {passive:true});
+    // Safari on touch devices needs a tap before the initial drag.
+    if(appleTouch && fctx && audioController){
+      var firstTouch = $('#enable-wipe'), soundButton = soundOptions.button;
+      veil.classList.add('prime');
+      soundButton.dataset.state = 'choose';
+      soundButton.setAttribute('aria-label','المتابعة بدون صوت');
+      soundButton.setAttribute('aria-pressed','false');
+      soundButton.setAttribute('title','المتابعة بدون صوت');
+      $('[data-sound-label]').textContent = 'بدون صوت';
+      function readyToWipe(withAudio){
+        if(!veil.classList.contains('prime')) return;
+        veil.classList.remove('prime');
+        if(withAudio) sound.unlock();
+        if(reduce || !brush || !FW || !FH) return;
+        // A brief demonstration on the glass responds to the first tap.
+        if(withAudio) sound.move();
+        var t0 = performance.now();
+        function hint(now){
+          if(done || wiping || wipeBtn.disabled) return;
+          var t = clamp((now - t0) / 540, 0, 1);
+          var x = FW * (.65 - .30 * ease(t)), y = FH * (.47 - .038 * Math.sin(t * Math.PI));
+          dab(x, y);
+          if(t < 1){
+            sound.move(); tutorial = requestAnimationFrame(hint);
+          } else {
+            sound.stopWipe(); cells = {}; ncell = 0;
+          }
+        }
+        tutorial = requestAnimationFrame(hint);
+      }
+      firstTouch.addEventListener('click', function(){readyToWipe(true);},{once:true});
+      soundButton.addEventListener('click', function(){readyToWipe(false);},{once:true});
+    }
     if(fctx){
       brush = makeBrush();
       fimg.onload = function(){ sizeFog(); }; fimg.onerror = function(){ veil.classList.remove('loading'); };
@@ -488,6 +541,7 @@ h1,h2,h3,p,fieldset{margin:0;padding:0}
       fog.addEventListener('pointerdown', function(e){
         if(done || wipeBtn.disabled || pointer !== null || e.button !== 0) return;
         if(e.pointerType === 'mouse') e.preventDefault();
+        cancelAnimationFrame(tutorial);
         sound.unlock();
         pointer = e.pointerId; wiping = true; veil.classList.add('touched');
         var r = fog.getBoundingClientRect(); lx = e.clientX - r.left; ly = e.clientY - r.top; dab(lx, ly);
@@ -500,7 +554,9 @@ h1,h2,h3,p,fieldset{margin:0;padding:0}
       ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function(n){
         fog.addEventListener(n, function(e){
           if(pointer !== e.pointerId) return;
-          pointer = null; wiping = false; sound.stopWipe();
+          pointer = null; wiping = false;
+          if(enough && !done){ finish(); return; }
+          sound.lift();
           if(!done && !wipeBtn.disabled) veil.classList.remove('touched');
         });
       });
