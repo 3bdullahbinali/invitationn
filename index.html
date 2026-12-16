@@ -137,7 +137,7 @@ h1,h2,h3,p,fieldset{margin:0;padding:0}
 </style>
 <header class="hero" id="hero">
   <div class="mark" id="mark">
-    <img class="lettering" src="assets/mono-w.png" alt="شعار علي ومهرة" width="930" height="306">
+    <img class="lettering" src="assets/mono-w.png" alt="شعار علي ومهره" width="930" height="306">
     <p class="date"><span class="ltr">18 . 12 . 2026</span></p>
   </div>
   <p class="cue">اسحب للأسفل</p>
@@ -153,7 +153,10 @@ h1,h2,h3,p,fieldset{margin:0;padding:0}
 .lead{color:var(--on-2)}
 .host{font-size:1.5rem;line-height:1.8}
 .occasion{font-weight:300;font-size:2.15rem;line-height:1.5;margin:.15rem 0 1.1rem}
-.names{width:80%;max-width:350px;margin:0 auto}
+.names{width:80%;max-width:350px;margin:0 auto;
+  /* Render the final ه in مهره without the two dots on the original lettering. */
+  -webkit-clip-path:polygon(0 15%,6% 15%,6% 0,100% 0,100% 100%,0 100%);
+  clip-path:polygon(0 15%,6% 15%,6% 0,100% 0,100% 100%,0 100%)}
 .when{margin-top:1.7rem;font-weight:500;font-size:1.08rem;line-height:2}
 .close{margin-top:1.3rem;color:var(--on-2)}
 .js .invite [data-r]{opacity:0;filter:blur(9px);transition:opacity 1.15s ease,filter 1.15s ease;transition-delay:calc(var(--i,0) * .16s)}
@@ -166,7 +169,7 @@ h1,h2,h3,p,fieldset{margin:0;padding:0}
   <p class="host" data-r style="--i:3">أم عبدالله وبناتها</p>
   <p class="lead" data-r style="--i:4">بدعوتكم لحضور</p>
   <p class="occasion" data-r style="--i:5">حفــل عقــد قــران</p>
-  <h1 id="names-h" data-r style="--i:6"><img class="lettering names" src="assets/names-w.png" alt="علي ومهرة" width="1330" height="198"></h1>
+  <h1 id="names-h" data-r style="--i:6"><img class="lettering names" src="assets/names-w.png" alt="علي ومهره" width="1330" height="198"></h1>
   <p class="when" data-r style="--i:7">يوم الجمعة <span class="ltr">18</span> ديسمبر <span class="ltr">2026</span><br>الساعة <span class="ltr">8:00</span> مساءً، في بيت العروس</p>
   <p class="close" data-r style="--i:8">وبحضوركم تكتمل فرحتنا</p>
 </section>
@@ -286,7 +289,7 @@ h1,h2,h3,p,fieldset{margin:0;padding:0}
 </style>
 <footer class="foot">
   <img class="lettering" src="assets/mono-w.png" alt="" width="930" height="306" loading="lazy">
-  <p>علي ومهرة</p>
+  <p>علي ومهره</p>
 </footer>
 </div>
 
