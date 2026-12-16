@@ -272,18 +272,20 @@ h1,h2,h3,p,fieldset{margin:0;padding:0}
 .js .sound-toggle{position:fixed;z-index:70;top:max(16px,env(safe-area-inset-top));right:max(16px,calc((100vw - var(--col)) / 2 + 16px));display:inline-flex;align-items:center;justify-content:center;gap:.45rem;min-height:44px;padding:.35rem .8rem;border-radius:99px;border:1px solid rgba(255,255,255,.75);background:rgba(245,248,242,.88);color:var(--moss);font:inherit;font-size:.875rem;font-weight:500;line-height:1.5;cursor:pointer;box-shadow:0 5px 22px rgba(8,18,12,.17);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);touch-action:manipulation}
 .sound-toggle svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .js .sound-toggle.compact{top:max(10px,env(safe-area-inset-top));right:max(8px,calc((100vw - var(--col)) / 2 + 8px));width:44px;padding:0}
-.sound-toggle.compact [data-sound-label]{display:none}
+.sound-toggle.compact:not([data-state="blocked"]) [data-sound-label]{display:none}
+.js .sound-toggle.compact[data-state="blocked"]{width:auto;padding:.35rem .8rem}
+.sound-toggle{-webkit-user-select:none;user-select:none}
 .form input,.form textarea,.form button{scroll-margin-top:5rem}
 .sound-toggle .sound-off{display:none}
 .sound-toggle[data-state="muted"] .sound-waves,.sound-toggle[data-state="blocked"] .sound-waves,.sound-toggle[data-state="error"] .sound-waves{display:none}
 .sound-toggle[data-state="muted"] .sound-off,.sound-toggle[data-state="blocked"] .sound-off,.sound-toggle[data-state="error"] .sound-off{display:block}
 </style>
-<button class="sound-toggle" id="sound-toggle" type="button" aria-label="كتم الصوت" aria-pressed="false" data-state="ready">
+<button class="sound-toggle" id="sound-toggle" type="button" aria-label="كتم الصوت" aria-pressed="true" data-state="ready">
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><g class="sound-waves"><path d="M16 8a6 6 0 0 1 0 8M19 5a10 10 0 0 1 0 14"/></g><path class="sound-off" d="m17 9 5 6m0-6-5 6"/></svg>
-  <span data-sound-label>الصوت</span>
+  <span data-sound-label>الصوت مفعّل</span>
 </button>
-<script id="invitation-audio-data" type="application/json">{"wipeUrl":"assets/wipe.mp3","songUrl":"assets/song.mp3"}</script>
-<script src="assets/sound.js"></script>
+<audio id="garden-music" preload="auto" loop playsinline webkit-playsinline src="assets/garden-music.mp3"></audio>
+<script src="assets/sound.js?v=garden-2"></script>
 
 <!-- ============================================================ behaviour -->
 <script>
@@ -294,11 +296,40 @@ h1,h2,h3,p,fieldset{margin:0;padding:0}
   function clamp(v, a, b){ return v < a ? a : v > b ? b : v; }
   function ease(x){ return x * x * (3 - 2 * x); }
 
-  /* Audio is prepared silently; only a guest's touch or click can enable it. */
-  var soundOptions = JSON.parse($('#invitation-audio-data').textContent);
-  soundOptions.button = $('#sound-toggle');
-  var sound = window.createInvitationSound ? window.createInvitationSound(soundOptions) : {unlock:function(){},move:function(){},stopWipe:function(){},reveal:function(){}};
-
+  // Sound errors must never stop drawing or leave the invitation locked.
+  var soundOptions = {button: $('#sound-toggle'), music: $('#garden-music'), wipeUrl:'assets/wipe.mp3'};
+  var audioController = null;
+  try { audioController = window.createInvitationSound(soundOptions); } catch (_) {}
+  var sound = {};
+  ['unlock', 'move', 'stopWipe', 'arm', 'prepare', 'reveal'].forEach(function(method){
+    sound[method] = function(){
+      try { if(audioController) audioController[method](); } catch (_) {}
+    };
+  });
+  if(!audioController){
+    var fallbackMusic = soundOptions.music, opened = false, quiet = false;
+    function fallbackLabel(){
+      var paused = quiet || (opened && fallbackMusic.paused);
+      soundOptions.button.dataset.state = paused ? 'muted' : 'playing';
+      soundOptions.button.setAttribute('aria-label', paused ? 'تشغيل الصوت' : 'كتم الصوت');
+      soundOptions.button.setAttribute('aria-pressed',String(!paused));
+      $('[data-sound-label]').textContent = paused ? 'تشغيل الصوت' : 'الصوت مفعّل';
+    }
+    function playMusic(){
+      try{
+        var result = fallbackMusic.play();
+        if(result && result.catch) result.catch(fallbackLabel);
+      }catch(_){ fallbackLabel(); }
+    }
+    sound.arm = sound.prepare = function(){ opened = true; if(!quiet && fallbackMusic.paused) playMusic(); };
+    soundOptions.button.addEventListener('click',function(){
+      quiet = !quiet && (!opened || !fallbackMusic.paused);
+      if(quiet) fallbackMusic.pause(); else if(opened) playMusic();
+      fallbackLabel();
+    });
+    fallbackMusic.addEventListener('playing',fallbackLabel);
+    fallbackMusic.addEventListener('pause',fallbackLabel);
+  }
 
   /* ---------- petals from the wisteria, and specks of light in the mist ---------- */
   var cv = $('#petals'), ctx = cv.getContext ? cv.getContext('2d') : null, PW = 0, PH = 0, dpr = 1, petals = [], motes = [], sprites = [], dot = null, last = 0, alive = false;
@@ -410,17 +441,16 @@ h1,h2,h3,p,fieldset{margin:0;padding:0}
   }
   function stroke(x0, y0, x1, y1){
     var d = Math.sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0)), n = Math.max(1, Math.ceil(d / 10));
-    if(d > .8 && !done) sound.move();
     for(var i = 1; i <= n; i++) dab(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n);
     travelled += d;
     if(!done && (ncell >= 20 || travelled > FW * 2.3)) finish();
+    else if(!done && d > .8) sound.move();
   }
   function arrive(){
     root.classList.remove('locked'); hero.classList.add('arrived'); scene.classList.add('in'); onScroll();
   }
   function finish(){
     if(done) return; done = true; wiping = false; trail.length = 0;
-    sound.stopWipe();
     var revealed = false;
     function revealSound(){
       if(revealed) return; revealed = true;
@@ -433,9 +463,10 @@ h1,h2,h3,p,fieldset{margin:0;padding:0}
     veil.classList.add('gone', 'touched');
     setTimeout(arrive, reduce ? 0 : 500);
     setTimeout(function(){ veil.style.display = 'none'; revealSound(); }, reduce ? 80 : 1600);
+    sound.prepare();
   }
   function autoWipe(){                                   /* for a tap or the keyboard: the pane is wiped for you */
-    if(done || wipeBtn.disabled) return; wipeBtn.disabled = true; sound.unlock(); veil.classList.add('touched');
+    if(done || wipeBtn.disabled) return; wipeBtn.disabled = true; sound.unlock(); sound.arm(); veil.classList.add('touched');
     if(reduce || !fctx || !brush){ finish(); return; }
     var t0 = performance.now(), px = FW * .12, py = FH * .16;
     (function step(now){
@@ -448,11 +479,7 @@ h1,h2,h3,p,fieldset{margin:0;padding:0}
   if(veil){
     var main = $('main');
     main.setAttribute('inert','');
-    ['pointerdown','pointerup','touchstart','touchend','click','keydown'].forEach(function(name){
-      veil.addEventListener(name, function(e){
-        if(name !== 'keydown' || e.key === 'Enter' || e.key === ' ') sound.unlock();
-      }, {passive:true,capture:true});
-    });
+    fog.addEventListener('touchstart', function(){ if(!done) sound.unlock(); }, {passive:true});
     if(fctx){
       brush = makeBrush();
       fimg.onload = function(){ sizeFog(); }; fimg.onerror = function(){ veil.classList.remove('loading'); };
@@ -460,7 +487,8 @@ h1,h2,h3,p,fieldset{margin:0;padding:0}
       sizeFog();
       fog.addEventListener('pointerdown', function(e){
         if(done || wipeBtn.disabled || pointer !== null || e.button !== 0) return;
-        e.preventDefault();
+        if(e.pointerType === 'mouse') e.preventDefault();
+        sound.unlock();
         pointer = e.pointerId; wiping = true; veil.classList.add('touched');
         var r = fog.getBoundingClientRect(); lx = e.clientX - r.left; ly = e.clientY - r.top; dab(lx, ly);
         try{ fog.setPointerCapture(e.pointerId); }catch(_){}

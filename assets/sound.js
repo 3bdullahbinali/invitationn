@@ -1,313 +1,309 @@
-/* Invitation audio. A gesture unlocks the context; reveal controls the music. */
+/* The garden opens independently of either sound. */
 (function () {
   'use strict';
 
   window.createInvitationSound = function (options) {
-    var button = options.button;
-    var label = button && button.querySelector('[data-sound-label]');
+    var button = options.button, label = button.querySelector('[data-sound-label]');
+    var music = options.music, lead = 2.45;
+    // A previously cached copy of the invitation may lack the audio element.
+    if (!music) {
+      music = new Audio('assets/garden-music.mp3');
+      music.loop = true;
+      music.setAttribute('playsinline', '');
+    }
+    var armed = false, muted = false, hidden = document.hidden, entering = false, revealed = false;
+    var playing = false, waiting = false, blocked = false, generation = 0;
+    var watchdog = 0, lastTime = -1, lastStart = 0, scrollRetry = false, retriedTouch = false;
     var Context = window.AudioContext || window.webkitAudioContext;
-    var context = null, noWebAudio = !Context;
-    var touched = false, muted = false, revealed = false;
-    var hidden = document.hidden, moving = false;
-    var idleTimer = 0, wipeStopTimer = 0, suspendTimer = 0;
-    var wipeLevel = .48, songLevel = .72;
+    var context, gain, buffer, noise, wipeMedia, idle, endTimer, rescueTimer;
+    var moving = false, loading = false, useMedia = !Context, resumeAt = -Infinity;
+    var motion = 0, activePointer = null, startedElsewhere = false;
 
-    function track(url) {
-      var item = {url: url, buffer: null, gain: null, source: null,
-        decoding: false, fallback: noWebAudio, media: null, blocked: false};
-      /* Fetch ahead of the first gesture, without starting any playback. */
-      item.bytes = window.fetch ? fetch(url).then(function (response) {
-        if (!response.ok) throw new Error('Audio load failed');
-        return response.arrayBuffer();
-      }).catch(function () { return null; }) : Promise.resolve(null);
-      return item;
-    }
-
-    var wipe = track(options.wipeUrl), song = track(options.songUrl);
-
-    function allowed() { return touched && !muted && !hidden; }
-    function playing(item) {
-      return item.fallback ? !!(item.media && !item.media.paused && !item.media.ended && !item.blocked) :
-        !!(item.source && context && context.state === 'running');
-    }
-
-    function updateButton() {
-      if (!button) return;
-      var state = 'ready', text = 'الصوت', title = 'كتم الصوت';
-      if (muted) {
-        state = 'muted'; text = title = 'تشغيل الصوت';
+    function allowed() { return !muted && !hidden; }
+    function render() {
+      var state = 'ready', text = 'الصوت مفعّل', title = 'كتم الصوت';
+      if (muted || blocked) {
+        state = muted ? 'muted' : 'blocked';
+        title = text = 'تشغيل الصوت';
       } else if (revealed) {
-        if (playing(song)) {
-          state = 'playing'; text = title = 'كتم الصوت';
-        } else if (!song.fallback && !song.buffer && song.decoding) {
-          state = 'loading'; text = 'تحميل الصوت';
-        } else {
-          state = song.media && song.media.error ? 'error' : 'blocked';
-          text = title = 'تشغيل الصوت';
-        }
-      } else if (touched) {
-        text = 'كتم الصوت';
+        state = playing ? 'playing' : 'loading';
+        if (!playing) { text = 'تحميل الصوت'; title = 'إعادة محاولة تشغيل الصوت'; }
       }
+      if (button.dataset.state === state && label.textContent === text) return;
       button.dataset.state = state;
       button.setAttribute('aria-label', title);
+      button.setAttribute('aria-pressed', String(!muted && !blocked));
       button.setAttribute('title', title);
-      button.setAttribute('aria-pressed', String(!muted));
-      if (label) label.textContent = text;
+      label.textContent = text;
     }
 
-    function ramp(gain, value, seconds) {
-      if (!gain || !context) return;
-      var parameter = gain.gain, now = context.currentTime;
-      if (parameter.cancelAndHoldAtTime) parameter.cancelAndHoldAtTime(now);
-      else {
-        var current = parameter.value;
-        parameter.cancelScheduledValues(now);
-        parameter.setValueAtTime(current, now);
-      }
-      parameter.linearRampToValueAtTime(value, now + seconds);
-    }
-
-    function mediaFor(item) {
-      if (item.media) return item.media;
-      var media = new Audio(item.url);
-      media.preload = 'auto'; media.loop = true;
-      media.setAttribute('playsinline', '');
-      media.volume = item === wipe ? wipeLevel : songLevel;
-      media.addEventListener('error', updateButton);
-      media.addEventListener('playing', updateButton);
-      media.addEventListener('pause', updateButton);
-      item.media = media;
-      return media;
-    }
-
-    function playMedia(item) {
-      if (!allowed() || (item === wipe && (!moving || revealed))) return;
-      var media = mediaFor(item);
-      media.muted = false;
+    // Never suspend the browser's music player when the brush stops.
+    function fade(value) {
+      if (!gain) return;
       try {
-        var result = media.play();
-        if (result && result.then) result.then(function () {
-          item.blocked = false;
-          if (!allowed() || (item === wipe && (!moving || revealed))) media.pause();
-          updateButton();
-        }).catch(function () { item.blocked = true; updateButton(); });
-      } catch (_) { item.blocked = true; }
-      updateButton();
+        gain.gain.setTargetAtTime(value, context.currentTime, value ? .009 : .014);
+      } catch (_) { try { gain.gain.value = value; } catch (_) {} }
     }
-
-    function fallback(item) {
-      item.fallback = true;
-      mediaFor(item);
-      if (item === song) startSong(); else startWipe();
-      updateButton();
+    function cutNoise() {
+      clearTimeout(endTimer);
+      if (!noise) return;
+      var old = noise; noise = null;
+      try { old.stop(); } catch (_) {}
+      try { old.disconnect(); } catch (_) {}
     }
-
-    function decode(item) {
-      if (item.decoding || item.fallback || !context) return;
-      item.decoding = true;
-      item.bytes.then(function (bytes) {
-        if (!bytes) throw new Error('Audio unavailable');
-        return new Promise(function (resolve, reject) {
-          /* The callback form also works on older Safari versions. */
-          context.decodeAudioData(bytes.slice(0), resolve, reject);
-        });
-      }).then(function (buffer) {
-        item.buffer = buffer;
-        if (item === song) startSong(); else startWipe();
-        updateButton();
-      }).catch(function () { fallback(item); });
-    }
-
-    function ensureContext() {
-      if (context || noWebAudio) return;
-      try {
-        context = new Context();
-        [wipe, song].forEach(function (item) {
-          item.gain = context.createGain(); item.gain.gain.value = 0;
-          item.gain.connect(context.destination);
-          decode(item);
-        });
-        context.addEventListener('statechange', function () {
-          if (context.state === 'running') {
-            if (!allowed()) pauseAll(true);
-            else { startWipe(); startSong(); }
-          }
-          updateButton();
-        });
-      } catch (_) {
-        noWebAudio = true;
-        wipe.fallback = song.fallback = true;
+    function stopWipe() {
+      clearTimeout(idle); clearTimeout(rescueTimer);
+      if (!moving && !noise) return;
+      moving = false; motion++;
+      if (wipeMedia) { try { wipeMedia.pause(); } catch (_) {} }
+      if (noise) {
+        fade(0);
+        clearTimeout(endTimer);
+        endTimer = setTimeout(cutNoise, 65);
       }
     }
-
-    function resumeContext() {
-      if (!context || !allowed() || context.state === 'closed') return;
-      /* Never gate later gestures on a possibly pending resume() promise. */
+    function nativeWipe(temporary) {
+      if (!allowed() || !moving || entering) return;
+      if (!temporary) useMedia = true;
+      cutNoise();
       try {
-        var result = context.resume();
-        if (result && result.then) result.then(function () {
-          if (!allowed()) pauseAll(true);
-          else if (context.state === 'running') { startWipe(); startSong(); }
-          updateButton();
-        }).catch(updateButton);
-      } catch (_) { updateButton(); }
-    }
-
-    function primeMedia(item) {
-      if (!item.fallback || revealed || !allowed()) return;
-      var media = mediaFor(item);
-      /* Authorize this element in the gesture, without playing its contents. */
-      media.muted = true;
-      try {
-        var result = media.play();
-        if (result && result.then) result.then(function () {
-          if (revealed && item === song && allowed()) {
-            media.currentTime = 0; media.muted = false;
-          } else {
-            media.pause();
-            try { media.currentTime = 0; } catch (_) {}
-            media.muted = false;
-            if (item === wipe) startWipe();
-          }
-        }).catch(function () { media.muted = false; });
-        else { media.pause(); media.muted = false; }
-      } catch (_) { media.muted = false; }
-    }
-
-    function unlock() {
-      touched = true;
-      ensureContext();
-      if (allowed()) {
-        clearTimeout(suspendTimer);
-        /* These operations stay synchronous inside the original gesture. */
-        resumeContext();
-        if (context && context.state !== 'closed') {
-          try {
-            var silent = context.createBufferSource();
-            silent.buffer = context.createBuffer(1, 1, context.sampleRate);
-            silent.connect(context.destination); silent.start(0);
-            silent.onended = function () { silent.disconnect(); };
-          } catch (_) {}
+        if (!wipeMedia) {
+          wipeMedia = new Audio(options.wipeUrl);
+          wipeMedia.setAttribute('playsinline', '');
+          wipeMedia.loop = true;
+          try { wipeMedia.volume = .48; } catch (_) {}
         }
-        primeMedia(song);
-        startWipe(); startSong();
-      }
-      updateButton();
+        if (!wipeMedia.paused) return;
+        var play = wipeMedia.play();
+        if (play && play.catch) play.catch(function () {});
+      } catch (_) {}
+    }
+    function startWipe() {
+      if (!allowed() || !moving || entering) return;
+      if (useMedia) { nativeWipe(); return; }
+      if (!context || context.state !== 'running' || !buffer) return;
+      if (wipeMedia && !wipeMedia.paused) return;
+      clearTimeout(rescueTimer); clearTimeout(endTimer);
+      try {
+        if (!noise) {
+          noise = context.createBufferSource();
+          noise.buffer = buffer; noise.loop = true;
+          noise.connect(gain); noise.start();
+        }
+        fade(.48);
+      } catch (_) { nativeWipe(); }
     }
 
-    function startWipe() {
-      if (!allowed() || !moving || revealed) return;
-      clearTimeout(wipeStopTimer);
-      if (wipe.fallback) { playMedia(wipe); return; }
-      if (!wipe.buffer || !context || context.state !== 'running') return;
-      if (!wipe.source) {
-        try {
-          var source = context.createBufferSource();
-          source.buffer = wipe.buffer; source.loop = true;
-          source.connect(wipe.gain); wipe.source = source;
-          source.start(0);
-          source.onended = function () {
-            source.disconnect(); if (wipe.source === source) wipe.source = null;
+    // Only this short sample is decoded with Web Audio. Fetch before first touch.
+    var sample = window.fetch ? fetch(options.wipeUrl).then(function (r) {
+      return r.ok ? r.arrayBuffer() : null;
+    }).catch(function () { return null; }) : Promise.resolve(null);
+
+    function unlock(isRelease) {
+      if (!allowed() || entering) return;
+      if (useMedia) return;
+      try {
+        if (!context) {
+          context = new Context();
+          gain = context.createGain(); gain.gain.value = 0;
+          gain.connect(context.destination);
+          context.onstatechange = function () {
+            if (context && context.state === 'running' && !useMedia && !noise) startWipe();
           };
-        } catch (_) { fallback(wipe); return; }
-      }
-      ramp(wipe.gain, wipeLevel, .035);
+        }
+        if (context.state !== 'running' && (isRelease || Date.now() - resumeAt > 75)) {
+          resumeAt = Date.now();
+          var result = context.resume();
+          if (result && result.catch) result.catch(function () {});
+        }
+        if (loading) return;
+        loading = true;
+        sample.then(function (bytes) {
+          if (entering || useMedia) return;
+          if (!bytes) { useMedia = true; nativeWipe(); return; }
+          function failed() { useMedia = true; nativeWipe(); }
+          try {
+            context.decodeAudioData(bytes, function (audio) {
+              if (entering || useMedia) return;
+              buffer = audio; startWipe();
+            }, failed);
+          } catch (_) { failed(); }
+        });
+      } catch (_) { useMedia = true; nativeWipe(); }
     }
 
     function move() {
-      if (revealed || hidden) return;
+      if (!allowed() || entering) return;
+      clearTimeout(idle);
+      idle = setTimeout(stopWipe, 150);
+      if (moving) return;
       moving = true;
-      clearTimeout(idleTimer);
-      idleTimer = setTimeout(stopWipe, 140);
+      var current = ++motion;
       startWipe();
-    }
-
-    function stopWipe() {
-      moving = false;
-      clearTimeout(idleTimer); clearTimeout(wipeStopTimer);
-      if (wipe.media) {
-        wipe.media.pause();
-        try { wipe.media.currentTime = 0; } catch (_) {}
+      if (!noise && !useMedia) {
+        rescueTimer = setTimeout(function () {
+          if (current === motion && moving && !noise && !entering) nativeWipe(true);
+        }, 125);
       }
-      if (!wipe.source) return;
-      ramp(wipe.gain, 0, .07);
-      /* Keep one source while fading, so a fresh movement can reuse it. */
-      wipeStopTimer = setTimeout(function () {
-        if (moving && !revealed && allowed()) return;
-        if (wipe.source) {
-          var source = wipe.source; wipe.source = null;
-          try { source.stop(); } catch (_) {}
+    }
+
+    // Start the native player from the actual gesture. Its file begins with
+    // 2.45 seconds of silence and a baked-in fade for phones with fixed volume.
+    // Skip the remaining silence only once the veil has finished fading.
+    var skipped = false;
+    function skipLead() {
+      if (!revealed || skipped || music.readyState < 1) return;
+      if (music.currentTime >= lead - .03) { skipped = true; return; }
+      try {
+        if (!music.seekable.length || music.seekable.end(0) < lead) return;
+        skipped = true; music.currentTime = lead; lastTime = music.currentTime;
+      } catch (_) { skipped = false; }
+    }
+    function fail(attempt) {
+      if (attempt !== generation || !allowed() || !armed) return;
+      clearTimeout(watchdog);
+      waiting = playing = false; blocked = true;
+      render();
+    }
+    function watch() {
+      clearTimeout(watchdog);
+      if (!revealed || !allowed() || blocked) return;
+      var current = generation;
+      watchdog = setTimeout(function () {
+        if (current !== generation || !allowed()) return;
+        if (music.paused || music.error || Math.abs(music.currentTime - lastTime) < .01) {
+          fail(current);
+        } else {
+          lastTime = music.currentTime; watch();
         }
-      }, 80);
+      }, 4500);
     }
-
-    function startSong() {
-      if (!revealed || !allowed()) return;
-      if (song.fallback) { playMedia(song); return; }
-      if (!song.buffer || !context || context.state !== 'running') return;
-      if (!song.source) {
-        try {
-          var source = context.createBufferSource();
-          source.buffer = song.buffer; source.loop = true;
-          source.connect(song.gain); song.source = source;
-          source.start(0);
-          ramp(song.gain, songLevel, .7);
-        } catch (_) { fallback(song); return; }
-      } else ramp(song.gain, songLevel, .2);
-      updateButton();
+    function live() {
+      if (!allowed() || music.paused || !armed) return;
+      waiting = false; blocked = false; playing = true;
+      skipLead(); lastTime = music.currentTime; watch(); render();
     }
-
+    function startMusic(retry) {
+      if (!allowed() || !armed) return;
+      if (!music.paused && !blocked && (playing || (waiting && !retry))) { skipLead(); return; }
+      if (waiting && !retry) return;
+      var reset = music.error || (retry && blocked && !music.paused && revealed);
+      var current = ++generation;
+      waiting = true; blocked = false; playing = false; lastStart = Date.now();
+      try {
+        if (reset) {
+          music.load(); skipped = false;
+        }
+        var request = music.play();
+        if (request && request.then) request.then(function () {
+          if (generation === current) live();
+        }, function () { fail(current); });
+        skipLead(); lastTime = music.currentTime; watch();
+      } catch (_) { fail(current); }
+      render();
+    }
+    function arm() {
+      if (armed) return;
+      armed = true;
+      startMusic(false);
+    }
+    function prepare() {
+      if (!entering) {
+        entering = true; stopWipe();
+        setTimeout(function () {
+          cutNoise();
+          if (context) {
+            try {
+              context.onstatechange = null;
+              var result = context.close();
+              if (result && result.catch) result.catch(function () {});
+            } catch (_) {}
+          }
+          context = null; buffer = null; gain = null;
+        }, 100);
+      }
+      arm();
+    }
     function reveal() {
       if (revealed) return;
       revealed = true;
-      stopWipe(); startSong(); updateButton();
-    }
-
-    function pauseAll(immediate) {
-      stopWipe(); clearTimeout(suspendTimer);
-      [wipe, song].forEach(function (item) { if (item.media) item.media.pause(); });
-      if (!context || context.state === 'closed') return;
-      ramp(song.gain, 0, immediate ? .005 : .06);
-      function suspend() {
-        if (allowed()) return;
-        try {
-          var result = context.suspend();
-          if (result && result.then) result.then(function () {
-            /* A quick unmute may have happened while suspend was pending. */
-            if (allowed()) resumeContext();
-            updateButton();
-          }).catch(updateButton);
-        } catch (_) {}
-      }
-      if (immediate) suspend(); else suspendTimer = setTimeout(suspend, 70);
-    }
-
-    if (button) button.addEventListener('click', function () {
-      var retry = revealed && !playing(song) && button.dataset.state !== 'loading';
-      if (muted || retry) {
-        muted = false;
-        if (song.media && song.media.error) song.media.load();
-        unlock();
-      } else {
-        muted = true; pauseAll(false); updateButton();
-      }
-    });
-
-    function setHidden(value) {
-      hidden = value;
-      if (hidden) pauseAll(true);
+      if (!entering) prepare();
       else if (allowed()) {
-        resumeContext(); startSong();
+        skipLead();
+        if (!blocked && !waiting && !playing) startMusic(false);
+        watch();
       }
-      updateButton();
+      render();
+    }
+    function pause() {
+      generation++; clearTimeout(watchdog);
+      waiting = playing = false; stopWipe();
+      try { music.pause(); } catch (_) {}
+      render();
+    }
+    music.addEventListener('playing', live);
+    music.addEventListener('canplay', skipLead);
+    music.addEventListener('loadedmetadata', skipLead);
+    music.addEventListener('timeupdate', function () {
+      if (!allowed() || !armed || music.paused) return;
+      if (revealed && music.currentTime < .8 && lastTime > lead + 1) skipped = false;
+      if (revealed && !skipped) skipLead();
+      var advanced = Math.abs(music.currentTime - lastTime) > .015;
+      if (advanced && !music.seeking && (blocked || !playing)) live();
+      if (advanced) { lastTime = music.currentTime; if (playing) watch(); }
+    });
+    music.addEventListener('pause', function () {
+      if (!music.paused || !allowed() || !armed || music.ended || waiting) return;
+      fail(generation);
+    });
+    music.addEventListener('error', function () { fail(generation); });
+
+    // Some browsers authorize media only on touchend, not pointerdown/move.
+    function gesture(e) {
+      if (!allowed() || button.contains(e.target)) return;
+      if (!armed) {
+        if (e.type === 'touchend' && context && context.state !== 'running') unlock(true);
+        return;
+      }
+      if (playing && !music.paused && !blocked) return;
+      if (waiting) {
+        // A WebKit play request can remain pending until a real touchend.
+        if (e.type !== 'touchend' || retriedTouch) return;
+        retriedTouch = true;
+      }
+      if (blocked && scrollRetry && e.type !== 'touchend' && Date.now() - lastStart < 300) return;
+      scrollRetry = true; startMusic(true);
+    }
+    ['pointerup','touchend','click','keydown'].forEach(function (type) {
+      document.addEventListener(type, gesture, {capture:true, passive:true});
+    });
+    document.addEventListener('pointerdown', function (e) {
+      startedElsewhere = !button.contains(e.target);
+      activePointer = startedElsewhere ? null : {x:e.clientX, y:e.clientY};
+    }, {capture:true, passive:true});
+    button.addEventListener('click', function (e) {
+      if (e.detail && (startedElsewhere || (activePointer && Math.hypot(e.clientX - activePointer.x, e.clientY - activePointer.y) > 12))) {
+        activePointer = null; return;
+      }
+      activePointer = null;
+      if (muted || blocked || (revealed && waiting && !playing)) {
+        muted = false;
+        if (armed) startMusic(true); else unlock();
+      } else {
+        muted = true; pause();
+      }
+      render();
+    });
+    function setHidden(value) {
+      if (hidden === value) return;
+      hidden = value;
+      if (hidden) pause();
+      else if (allowed() && armed) startMusic(false);
     }
     document.addEventListener('visibilitychange', function () { setHidden(document.hidden); });
     window.addEventListener('pagehide', function () { setHidden(true); });
     window.addEventListener('pageshow', function () { setHidden(document.hidden); });
-    /* Decode silently in advance; only unlock() may resume for playback. */
-    ensureContext();
-    updateButton();
-
-    return {unlock: unlock, move: move, stopWipe: stopWipe, reveal: reveal};
+    render();
+    return {arm:arm, unlock:unlock, move:move, stopWipe:stopWipe, prepare:prepare, reveal:reveal};
   };
 })();
